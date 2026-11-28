@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b27">
+  <meta name="description" content="Polskojęzyczna gra do rozpoznawania 77 tradycyjnych znaków chińskich z lekcji 1 i 2.">
+  <title>Wiktoria - gra w chińskie znaki</title>
+  <style>
+    :root {
+      --ink: #17332f;
+      --muted: #5d6f6a;
+      --cream: #fffaf2;
+      --paper: rgba(255, 252, 246, .94);
+      --berry: #b82d49;
+      --berry-dark: #8f1f36;
+      --green: #16845b;
+      --green-soft: #e6f6ef;
+      --red: #d33b3b;
+      --red-soft: #fdeaea;
+      --gold: #efb64a;
+      --line: rgba(23, 51, 47, .15);
+      --shadow: 0 28px 80px rgba(4, 25, 21, .28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        linear-gradient(90deg, rgba(3, 24, 20, .78) 0%, rgba(3, 24, 20, .48) 42%, rgba(3, 24, 20, .25) 100%),
+        url("assets/strawberry-pierogi-bg.png") center / cover fixed no-repeat;
+    }
+
+    button, select { font: inherit; }
+
+    button { -webkit-tap-highlight-color: transparent; }
+
+    .app-shell {
+      min-height: 100vh;
+      padding: clamp(18px, 3vw, 40px);
+      display: grid;
+      place-items: center;
+    }
+
+    .panel {
+      width: min(960px, 100%);
+      min-height: min(760px, calc(100vh - 48px));
+      border: 1px solid rgba(255, 255, 255, .6);
+      border-radius: 30px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .screen { display: none; min-height: inherit; }
+    .screen.active { display: flex; }
+
+    .welcome {
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(28px, 5vw, 64px);
+      position: relative;
+      isolation: isolate;
+    }
+
+    .welcome::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -90px;
+      top: -90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(239, 182, 74, .26), transparent 68%);
+      z-index: -1;
+    }
+
+    .eyebrow {
+      margin: 0 0 18px;
+      font-size: .88rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--berry);
+    }
+
+    h1, h2, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 18px;
+      font-size: clamp(2.6rem, 7vw, 5.4rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+      max-width: 760px;
+    }
+
+    .welcome-copy {
+      max-width: 680px;
+      font-size: clamp(1.05rem, 2vw, 1.3rem);
+      line-height: 1.65;
+      color: #39544e;
+    }
+
+    .welcome-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #fff0f1;
+      color: var(--berry-dark);
+      font-weight: 750;
+    }
+
+    .setup {
+      margin-top: 36px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+
+    .setup h2 {
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+      letter-spacing: -.01em;
+    }
+
+    .scope-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .scope-card {
+      position: relative;
+      min-height: 92px;
+      padding: 16px;
+      border: 2px solid transparent;
+      border-radius: 18px;
+      background: #fff;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(23, 51, 47, .06);
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .scope-card:hover { transform: translateY(-2px); }
+    .scope-card[aria-pressed="true"] {
+      border-color: var(--berry);
+      box-shadow: 0 10px 28px rgba(184, 45, 73, .14);
+    }
+
+    .scope-card strong { display: block; font-size: 1rem; }
+    .scope-card span { display: block; margin-top: 6px; color: var(--muted); font-size: .9rem; }
+
+    .setup-row {
+      margin-top: 18px;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .select-wrap { display: grid; gap: 7px; }
+    .select-wrap label { font-size: .86rem; font-weight: 750; color: var(--muted); }
+
+    select {
+      min-width: 170px;
+      padding: 13px 42px 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--ink);
+      background:
+        linear-gradient(45deg, transparent 50%, var(--ink) 50%) calc(100% - 18px) 55% / 6px 6px no-repeat,
+        linear-gradient(135deg, var(--ink) 50%, transparent 50%) calc(100% - 12px) 55% / 6px 6px no-repeat,
+        #fff;
+      appearance: none;
+    }
+
+    .primary, .secondary, .ghost {
+      min-height: 50px;
+      padding: 13px 22px;
+      border-radius: 15px;
+      border: 0;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+    }
+
+    .primary {
+      color: white;
+      background: linear-gradient(135deg, var(--berry), #db4d64);
+      box-shadow: 0 12px 26px rgba(184, 45, 73, .25);
+    }
+
+    .primary:hover, .secondary:hover, .ghost:hover { transform: translateY(-1px); }
+    .primary:focus-visible, .secondary:focus-visible, .ghost:focus-visible, .scope-card:focus-visible, .option:focus-visible {
+      outline: 3px solid rgba(239, 182, 74, .85);
+      outline-offset: 3px;
+    }
+
+    .secondary { background: var(--ink); color: white; }
+    .ghost { background: rgba(23, 51, 47, .07); color: var(--ink); }
+    .hidden { display: none !important; }
+
+    .quiz {
+      flex-direction: column;
+      padding: clamp(20px, 4vw, 42px);
+    }
+
+    .quiz-top {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .icon-button {
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 14px;
+      background: rgba(23, 51, 47, .08);
+      color: var(--ink);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .progress-wrap { display: grid; gap: 7px; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .87rem; font-weight: 700; }
+    .progress-track { height: 9px; border-radius: 999px; background: #e7ece9; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--berry), var(--gold)); transition: width .3s ease; }
+
+    .score-pill {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .question-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 0 18px;
+    }
+
+    .prompt {
+      text-align: center;
+      color: var(--muted);
+      font-weight: 750;
+      font-size: 1rem;
+      margin-bottom: 2px;
+    }
+
+    .hanzi {
+      font-family: "Noto Serif TC", "DFKai-SB", "KaiTi", "Microsoft JhengHei", serif;
+      font-size: clamp(7.5rem, 24vw, 13.5rem);
+      line-height: 1.1;
+      text-align: center;
+      color: #102b27;
+      text-shadow: 0 10px 28px rgba(16, 43, 39, .10);
+      user-select: none;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      width: min(760px, 100%);
+      margin: 10px auto 0;
+    }
+
+    .option {
+      min-height: 66px;
+      padding: 12px 16px;
+      border: 2px solid #d9e3df;
+      border-radius: 17px;
+      background: #fff;
+      color: var(--ink);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      font-weight: 780;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(23, 51, 47, .05);
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+
+    .option:hover:not(:disabled) { transform: translateY(-2px); border-color: #9eb8ae; }
+    .option:disabled { opacity: 1; cursor: default; }
+    .option.correct { border-color: var(--green); background: var(--green-soft); color: #0d6846; }
+    .option.wrong { border-color: var(--red); background: var(--red-soft); color: #a92323; }
+
+    .feedback {
+      width: min(760px, 100%);
+      margin: 18px auto 0;
+      padding: 16px 18px;
+      border-radius: 17px;
+      border: 1px solid transparent;
+      display: grid;
+      gap: 6px;
+    }
+
+    .feedback.good { background: var(--green-soft); border-color: rgba(22, 132, 91, .3); }
+    .feedback.bad { background: var(--red-soft); border-color: rgba(211, 59, 59, .28); }
+    .feedback-title { font-weight: 900; font-size: 1.05rem; }
+    .feedback-detail { color: #405b55; line-height: 1.45; }
+    .feedback-meta { color: var(--muted); font-size: .9rem; }
+
+    .quiz-actions {
+      width: min(760px, 100%);
+      margin: 14px auto 0;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .result {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: clamp(28px, 6vw, 72px);
+    }
+
+    .result-mark {
+      width: 116px;
+      height: 116px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      background: linear-gradient(135deg, var(--berry), #db4d64);
+      font-size: 2rem;
+      font-weight: 900;
+      box-shadow: 0 18px 40px rgba(184, 45, 73, .25);
+    }
+
+    .result h2 { margin: 26px 0 10px; font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -.04em; }
+    .result > p { color: var(--muted); font-size: 1.08rem; }
+
+    .result-stats {
+      width: min(520px, 100%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .stat { padding: 16px 10px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+    .stat strong { display: block; font-size: 1.55rem; }
+    .stat span { color: var(--muted); font-size: .85rem; }
+
+    .missed {
+      width: min(620px, 100%);
+      margin: 2px 0 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .missed-chip { padding: 8px 11px; border-radius: 12px; background: var(--red-soft); color: #9d2929; font-weight: 800; }
+    .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translate(-50%, 24px);
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: #102b27;
+      color: white;
+      font-weight: 750;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 20;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 720px) {
+      body { background-position: 63% center; }
+      .app-shell { padding: 10px; }
+      .panel { min-height: calc(100vh - 20px); border-radius: 22px; }
+      .welcome, .quiz, .result { padding: 24px 18px; }
+      .scope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .quiz-top { grid-template-columns: auto 1fr; }
+      .score-pill { grid-column: 2; justify-self: end; }
+      .hanzi { font-size: clamp(7rem, 38vw, 11rem); }
+    }
+
+    @media (max-width: 430px) {
+      .options { gap: 9px; }
+      .option { min-height: 60px; padding: 10px 8px; }
+      .result-stats { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="panel" aria-label="Gra do rozpoznawania chińskich znaków">
+      <div id="welcomeScreen" class="screen welcome active">
+        <div>
+          <p class="eyebrow">歡迎 Wiktoria · Lekcje 1-2</p>
+          <h1>Witaj, Wiktoria!</h1>
+          <p class="welcome-copy">Miło Cię widzieć. Dziś ćwiczymy 77 tradycyjnych znaków z pierwszych dwóch lekcji - spokojnie, jedno pytanie na raz. Błędy są częścią nauki, a każda odpowiedź pomaga zapamiętać znak lepiej.</p>
+          <p class="welcome-note">🍓 Po nauce czas na pierogi z truskawkami!</p>
+
+          <div class="setup">
+            <h2>Wybierz zakres</h2>
+            <div class="scope-grid" role="group" aria-label="Zakres pytań">
+              <button class="scope-card" data-scope="1" aria-pressed="false"><strong>Lekcja 1</strong><span>33 znaki</span></button>
+              <button class="scope-card" data-scope="2" aria-pressed="false"><strong>Lekcja 2</strong><span>44 znaki</span></button>
+              <button class="scope-card" data-scope="all" aria-pressed="true"><strong>Obie lekcje</strong><span>77 znaków</span></button>
+              <button id="wrongScope" class="scope-card" data-scope="wrong" aria-pressed="false"><strong>Powtórka błędów</strong><span id="wrongCount">0 zapisanych</span></button>
+            </div>
+
+            <div class="setup-row">
+              <div class="select-wrap">
+                <label for="questionCount">Liczba pytań</label>
+                <select id="questionCount">
+                  <option value="10">10 pytań</option>
+                  <option value="20">20 pytań</option>
+                  <option value="0">Wszystkie znaki</option>
+                </select>
+              </div>
+              <button id="startButton" class="primary">Zaczynamy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quizScreen" class="screen quiz">
+        <header class="quiz-top">
+          <button id="homeButton" class="icon-button" aria-label="Wróć do początku">⌂</button>
+          <div class="progress-wrap">
+            <div class="progress-meta"><span id="progressText">Pytanie 1 z 10</span><span id="lessonText">Lekcja 1</span></div>
+            <div class="progress-track" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
+          </div>
+          <div id="scorePill" class="score-pill">0 poprawnych</div>
+        </header>
+
+        <div class="question-area">
+          <p class="prompt">Wybierz poprawny pinyin</p>
+          <div id="hanzi" class="hanzi" lang="zh-Hant">先</div>
+          <div id="options" class="options" role="group" aria-label="Sześć odpowiedzi"></div>
+
+          <div id="feedback" class="feedback hidden" aria-live="polite">
+            <div id="feedbackTitle" class="feedback-title"></div>
+            <div id="feedbackDetail" class="feedback-detail"></div>
+            <div id="feedbackMeta" class="feedback-meta"></div>
+          </div>
+          <div class="quiz-actions">
+            <button id="nextButton" class="secondary hidden">Następny znak</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultScreen" class="screen result">
+        <div id="resultMark" class="result-mark">0%</div>
+        <h2 id="resultTitle">Świetna robota!</h2>
+        <p id="resultCopy">Każda próba przybliża Cię do pewnego czytania znaków.</p>
+        <div class="result-stats">
+          <div class="stat"><strong id="correctStat">0</strong><span>poprawne</span></div>
+          <div class="stat"><strong id="wrongStat">0</strong><span>do powtórki</span></div>
+          <div class="stat"><strong id="bestStreakStat">0</strong><span>najlepsza seria</span></div>
+        </div>
+        <div id="missedList" class="missed"></div>
+        <div class="result-actions">
+          <button id="retryWrongButton" class="primary">Powtórz błędne</button>
+          <button id="playAgainButton" class="secondary">Zagraj jeszcze raz</button>
+          <button id="resultHomeButton" class="ghost">Wróć do początku</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const CHARACTERS = [
+      {c:"先",p:"xiān",l:1,s:6,w:"先生",m:"najpierw; wcześniej"},
+      {c:"生",p:"shēng",l:1,s:5,w:"先生",m:"urodzić się; uczeń"},
+      {c:"你",p:"nǐ",l:1,s:7,w:"你好",m:"ty"},
+      {c:"好",p:"hǎo",l:1,s:6,w:"你好",m:"dobry; dobrze"},
+      {c:"小",p:"xiǎo",l:1,s:3,w:"小姐",m:"mały; młody"},
+      {c:"姐",p:"jiě",l:1,s:8,w:"小姐",m:"starsza siostra"},
+      {c:"請",p:"qǐng",l:1,s:15,w:"請問",m:"proszę; zapraszać",low:true},
+      {c:"問",p:"wèn",l:1,s:11,w:"請問",m:"pytać"},
+      {c:"您",p:"nín",l:1,s:11,w:"您",m:"Pan/Pani; grzeczne „ty”"},
+      {c:"貴",p:"guì",l:1,s:12,w:"貴姓",m:"szanowny; drogi",low:true},
+      {c:"姓",p:"xìng",l:1,s:8,w:"貴姓",m:"nazwisko",low:true},
+      {c:"我",p:"wǒ",l:1,s:7,w:"我",m:"ja; mnie"},
+      {c:"呢",p:"ne",l:1,s:8,w:"呢",m:"partykuła pytająca"},
+      {c:"叫",p:"jiào",l:1,s:5,w:"叫",m:"nazywać się; wołać"},
+      {c:"什",p:"shén",l:1,s:4,w:"什麼",m:"część pytania „co?”"},
+      {c:"麼",p:"me",l:1,s:14,w:"什麼",m:"część pytania „co?”"},
+      {c:"名",p:"míng",l:1,s:6,w:"名字",m:"imię; nazwa"},
+      {c:"字",p:"zì",l:1,s:6,w:"名字",m:"znak; pismo"},
+      {c:"王",p:"wáng",l:1,s:4,w:"王朋",m:"nazwisko Wang; król"},
+      {c:"朋",p:"péng",l:1,s:8,w:"王朋",m:"przyjaciel; towarzysz"},
+      {c:"李",p:"lǐ",l:1,s:7,w:"李友",m:"nazwisko Li; śliwa"},
+      {c:"友",p:"yǒu",l:1,s:4,w:"李友",m:"przyjaciel"},
+      {c:"是",p:"shì",l:1,s:9,w:"是",m:"być; tak"},
+      {c:"老",p:"lǎo",l:1,s:6,w:"老師",m:"stary; przedrostek tytułu"},
+      {c:"師",p:"shī",l:1,s:10,w:"老師",m:"nauczyciel; mistrz"},
+      {c:"嗎",p:"ma",l:1,s:13,w:"嗎",m:"partykuła pytania tak/nie"},
+      {c:"不",p:"bù",l:1,s:4,w:"不",m:"nie"},
+      {c:"學",p:"xué",l:1,s:16,w:"學生",m:"uczyć się"},
+      {c:"也",p:"yě",l:1,s:3,w:"也",m:"też; również"},
+      {c:"中",p:"zhōng",l:1,s:4,w:"中國人",m:"środek; Chiny"},
+      {c:"國",p:"guó",l:1,s:11,w:"中國人",m:"kraj; państwo"},
+      {c:"人",p:"rén",l:1,s:2,w:"中國人",m:"człowiek; osoba"},
+      {c:"美",p:"měi",l:1,s:9,w:"美國人",m:"piękny; USA"},
+
+      {c:"那",p:"nà",l:2,s:7,w:"那",m:"tamten; to"},
+      {c:"張",p:"zhāng",l:2,s:11,w:"張",m:"klasyfikator płaskich rzeczy; nazwisko"},
+      {c:"照",p:"zhào",l:2,s:13,w:"照片",m:"fotografia; oświetlać"},
+      {c:"片",p:"piàn",l:2,s:4,w:"照片",m:"kawałek; zdjęcie"},
+      {c:"的",p:"de",l:2,s:8,w:"的",m:"partykuła dzierżawcza/opisowa"},
+      {c:"這",p:"zhè",l:2,s:11,w:"這",m:"ten; to"},
+      {c:"爸",p:"bà",l:2,s:8,w:"爸爸",m:"tata"},
+      {c:"媽",p:"mā",l:2,s:13,w:"媽媽",m:"mama"},
+      {c:"個",p:"gè",l:2,s:10,w:"個",m:"ogólny klasyfikator"},
+      {c:"男",p:"nán",l:2,s:7,w:"男孩子",m:"mężczyzna; męski"},
+      {c:"孩",p:"hái",l:2,s:9,w:"男孩子",m:"dziecko"},
+      {c:"子",p:"zi",l:2,s:3,w:"男孩子",m:"dziecko; syn"},
+      {c:"誰",p:"shéi",l:2,s:15,w:"誰",m:"kto"},
+      {c:"他",p:"tā",l:2,s:5,w:"他",m:"on; jego"},
+      {c:"弟",p:"dì",l:2,s:7,w:"弟弟",m:"młodszy brat"},
+      {c:"女",p:"nǚ",l:2,s:3,w:"女孩子",m:"kobieta; żeński"},
+      {c:"妹",p:"mèi",l:2,s:8,w:"妹妹",m:"młodsza siostra"},
+      {c:"她",p:"tā",l:2,s:6,w:"她",m:"ona; jej"},
+      {c:"兒",p:"ér / r",l:2,s:8,w:"女兒",m:"dziecko; przyrostek erhua"},
+      {c:"有",p:"yǒu",l:2,s:6,w:"有",m:"mieć; istnieć"},
+      {c:"沒",p:"méi",l:2,s:7,w:"沒",m:"nie mieć; nie",low:false},
+      {c:"高",p:"gāo",l:2,s:10,w:"小高",m:"wysoki; nazwisko Gao"},
+      {c:"家",p:"jiā",l:2,s:10,w:"家",m:"dom; rodzina"},
+      {c:"幾",p:"jǐ",l:2,s:12,w:"幾",m:"ile; kilka"},
+      {c:"哥",p:"gē",l:2,s:10,w:"哥哥",m:"starszy brat"},
+      {c:"兩",p:"liǎng",l:2,s:8,w:"兩",m:"dwa (przed klasyfikatorem)"},
+      {c:"和",p:"hé",l:2,s:8,w:"和",m:"i; oraz"},
+      {c:"做",p:"zuò",l:2,s:11,w:"做",m:"robić"},
+      {c:"英",p:"yīng",l:2,s:8,w:"英文",m:"angielski; Brytania"},
+      {c:"文",p:"wén",l:2,s:4,w:"英文",m:"język; pismo; tekst"},
+      {c:"律",p:"lǜ",l:2,s:9,w:"律師",m:"prawo; reguła",low:true},
+      {c:"都",p:"dōu",l:2,s:11,w:"都",m:"wszyscy; oba"},
+      {c:"大",p:"dà",l:2,s:3,w:"大學生",m:"duży; dorosły"},
+      {c:"醫",p:"yī",l:2,s:18,w:"醫生",m:"medycyna; lekarz",low:true},
+      {c:"一",p:"yī",l:2,s:1,w:"liczby 1-10",m:"jeden"},
+      {c:"二",p:"èr",l:2,s:2,w:"liczby 1-10",m:"dwa"},
+      {c:"三",p:"sān",l:2,s:3,w:"liczby 1-10",m:"trzy"},
+      {c:"四",p:"sì",l:2,s:5,w:"liczby 1-10",m:"cztery"},
+      {c:"五",p:"wǔ",l:2,s:4,w:"liczby 1-10",m:"pięć"},
+      {c:"六",p:"liù",l:2,s:4,w:"liczby 1-10",m:"sześć"},
+      {c:"七",p:"qī",l:2,s:2,w:"liczby 1-10",m:"siedem"},
+      {c:"八",p:"bā",l:2,s:2,w:"liczby 1-10",m:"osiem"},
+      {c:"九",p:"jiǔ",l:2,s:2,w:"liczby 1-10",m:"dziewięć"},
+      {c:"十",p:"shí",l:2,s:2,w:"liczby 1-10",m:"dziesięć"}
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const screens = {
+      welcome: $("welcomeScreen"),
+      quiz: $("quizScreen"),
+      result: $("resultScreen")
+    };
+
+    const state = {
+      scope: "all",
+      deck: [],
+      index: 0,
+      correct: 0,
+      wrong: 0,
+      streak: 0,
+      bestStreak: 0,
+      answered: false,
+      missed: []
+    };
+
+    const STORAGE_KEY = "wiktoria-hanzi-wrong-v1";
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getWrongSet() {
+      try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }
+      catch { return new Set(); }
+    }
+
+    function saveWrongSet(set) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      updateWrongCount();
+    }
+
+    function updateWrongCount() {
+      const size = getWrongSet().size;
+      $("wrongCount").textContent = `${size} ${size === 1 ? "zapisany" : "zapisanych"}`;
+      $("wrongScope").classList.toggle("is-empty", size === 0);
+    }
+
+    function setScreen(name) {
+      Object.entries(screens).forEach(([key, element]) => element.classList.toggle("active", key === name));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showToast(message) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 2400);
+    }
+
+    function selectScope(scope) {
+      if (scope === "wrong" && getWrongSet().size === 0) {
+        showToast("Najpierw rozwiąż kilka pytań - błędne znaki zapiszą się tutaj.");
+        return;
+      }
+      state.scope = scope;
+      document.querySelectorAll(".scope-card").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.scope === scope));
+      });
+    }
+
+    function sourceForScope(scope) {
+      if (scope === "1" || scope === "2") return CHARACTERS.filter(item => String(item.l) === scope);
+      if (scope === "wrong") {
+        const wrong = getWrongSet();
+        return CHARACTERS.filter(item => wrong.has(item.c));
+      }
+      return CHARACTERS;
+    }
+
+    function startGame(forcedItems = null) {
+      let source = forcedItems || sourceForScope(state.scope);
+      if (!source.length) {
+        showToast("Brak zapisanych znaków do powtórki.");
+        return;
+      }
+      const requested = Number($("questionCount").value);
+      state.deck = shuffle(source).slice(0, requested === 0 ? source.length : Math.min(requested, source.length));
+      state.index = 0;
+      state.correct = 0;
+      state.wrong = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.missed = [];
+      state.answered = false;
+      setScreen("quiz");
+      renderQuestion();
+    }
+
+    function buildChoices(answer) {
+      const unique = [...new Set(CHARACTERS.map(item => item.p).filter(pinyin => pinyin !== answer.p))];
+      return shuffle([answer.p, ...shuffle(unique).slice(0, 5)]);
+    }
+
+    function renderQuestion() {
+      const item = state.deck[state.index];
+      state.answered = false;
+      $("hanzi").textContent = item.c;
+      $("progressText").textContent = `Pytanie ${state.index + 1} z ${state.deck.length}`;
+      $("lessonText").textContent = `Lekcja ${item.l}`;
+      $("scorePill").textContent = `${state.correct} poprawnych`;
+      $("progressBar").style.width = `${(state.index / state.deck.length) * 100}%`;
+      $("feedback").className = "feedback hidden";
+      $("nextButton").classList.add("hidden");
+      $("options").replaceChildren();
+
+      buildChoices(item).forEach((choice, index) => {
+        const button = document.createElement("button");
+        button.className = "option";
+        button.dataset.value = choice;
+        button.innerHTML = `<span aria-hidden="true">${index + 1}.</span> ${choice}`;
+        button.setAttribute("aria-label", `Odpowiedź ${index + 1}: ${choice}`);
+        button.addEventListener("click", () => answerQuestion(choice, button));
+        $("options").appendChild(button);
+      });
+    }
+
+    function answerQuestion(choice, selectedButton) {
+      if (state.answered) return;
+      state.answered = true;
+      const item = state.deck[state.index];
+      const isCorrect = choice === item.p;
+      const wrongSet = getWrongSet();
+
+      document.querySelectorAll(".option").forEach(button => {
+        button.disabled = true;
+        if (button.dataset.value === item.p) button.classList.add("correct");
+      });
+
+      if (isCorrect) {
+        state.correct += 1;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        wrongSet.delete(item.c);
+        $("feedback").className = "feedback good";
+        $("feedbackTitle").textContent = "Dobrze!";
+        $("feedbackDetail").textContent = `${item.c} czytamy: ${item.p}.`;
+      } else {
+        state.wrong += 1;
+        state.streak = 0;
+        selectedButton.classList.add("wrong");
+        wrongSet.add(item.c);
+        if (!state.missed.some(entry => entry.c === item.c)) state.missed.push(item);
+        $("feedback").className = "feedback bad";
+        $("feedbackTitle").textContent = "Jeszcze nie - zobacz poprawną odpowiedź.";
+        $("feedbackDetail").textContent = `Poprawny pinyin: ${item.p}.`;
+      }
+
+      saveWrongSet(wrongSet);
+      $("feedbackMeta").textContent = `Znaczenie: ${item.m} · Kontekst: ${item.w} · ${item.s} ${item.s === 1 ? "kreska" : (item.s < 5 ? "kreski" : "kresek")}${item.low ? " · znak niskiej częstotliwości (#)" : ""}`;
+      $("scorePill").textContent = `${state.correct} poprawnych`;
+      $("progressBar").style.width = `${((state.index + 1) / state.deck.length) * 100}%`;
+      $("nextButton").textContent = state.index === state.deck.length - 1 ? "Zobacz wynik" : "Następny znak";
+      $("nextButton").classList.remove("hidden");
+      $("nextButton").focus();
+    }
+
+    function nextQuestion() {
+      if (!state.answered) return;
+      if (state.index >= state.deck.length - 1) return showResults();
+      state.index += 1;
+      renderQuestion();
+    }
+
+    function showResults() {
+      const percent = Math.round((state.correct / state.deck.length) * 100);
+      $("resultMark").textContent = `${percent}%`;
+      $("resultTitle").textContent = percent >= 90 ? "Wspaniale, Wiktoria!" : percent >= 70 ? "Bardzo dobra robota!" : "Dobra próba - ćwiczymy dalej!";
+      $("resultCopy").textContent = state.wrong === 0 ? "Wszystkie znaki rozpoznane poprawnie." : "Błędne znaki zostały zapisane do szybkiej powtórki.";
+      $("correctStat").textContent = state.correct;
+      $("wrongStat").textContent = state.wrong;
+      $("bestStreakStat").textContent = state.bestStreak;
+      $("missedList").replaceChildren();
+      state.missed.forEach(item => {
+        const chip = document.createElement("span");
+        chip.className = "missed-chip";
+        chip.textContent = `${item.c} ${item.p}`;
+        $("missedList").appendChild(chip);
+      });
+      $("retryWrongButton").classList.toggle("hidden", state.missed.length === 0);
+      setScreen("result");
+    }
+
+    function goHome() {
+      setScreen("welcome");
+      updateWrongCount();
+    }
+
+    document.querySelectorAll(".scope-card").forEach(button => button.addEventListener("click", () => selectScope(button.dataset.scope)));
+    $("startButton").addEventListener("click", () => startGame());
+    $("nextButton").addEventListener("click", nextQuestion);
+    $("homeButton").addEventListener("click", goHome);
+    $("resultHomeButton").addEventListener("click", goHome);
+    $("playAgainButton").addEventListener("click", () => startGame());
+    $("retryWrongButton").addEventListener("click", () => startGame(state.missed));
+
+    document.addEventListener("keydown", (event) => {
+      if (!screens.quiz.classList.contains("active")) return;
+      if (/^[1-6]$/.test(event.key) && !state.answered) {
+        const option = document.querySelectorAll(".option")[Number(event.key) - 1];
+        option?.click();
+      }
+      if (event.key === "Enter" && state.answered) nextQuestion();
+    });
+
+    updateWrongCount();
+  </script>
+</body>
+</html>
